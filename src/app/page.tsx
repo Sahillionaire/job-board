@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireOwner } from "@/lib/supabase";
+import { EARLY, NOT_TITLE } from "@/lib/early";
 import { ago, likePattern } from "@/lib/format";
 import { ui } from "./ui";
 
@@ -16,7 +17,9 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
 
   let query = db.from("jobs")
     .select("id, title, location, posted_at, first_seen_at, companies!inner(name)", { count: "exact" })
-    .is("closed_at", null);
+    .is("closed_at", null)
+    .or(EARLY)
+    .not("title", "imatch", NOT_TITLE);
   if (q) query = query.ilike("title", likePattern(q));
   if (place) query = query.ilike("location", likePattern(place));
   if (/^\d+$/.test(company)) query = query.eq("company_id", Number(company));
@@ -34,7 +37,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
 
   return (
     <>
-      <h1 className={ui.title}>{count ?? 0} open jobs</h1>
+      <h1 className={ui.title}>{count ?? 0} {count === 1 ? "internship or grad role" : "internships and grad roles"}</h1>
       <p className={ui.quiet}>{checked ? `Last checked ${new Date(checked).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short", timeZone: "Australia/Sydney" })}` : "Not checked yet"}</p>
       <form className={ui.row}>
         <input className={`${ui.input} flex-[2_1_180px]`} name="q" defaultValue={q} placeholder="Job title" aria-label="Job title" />
