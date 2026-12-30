@@ -2,7 +2,7 @@
 
 A job board that tracks tech companies hiring in Australia. It reads 50 companies' public job feeds every day, keeps only the Australian roles, and shows what is new, changed or closed.
 
-**Built with:** Next.js, TypeScript, Supabase (Postgres), GitHub Actions and Vercel.
+**Built with:** Next.js, TypeScript, Tailwind CSS, Supabase (Postgres), GitHub Actions and Vercel.
 
 ## What it does
 

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireOwner } from "@/lib/supabase";
+import { ui } from "../../ui";
 
 export default async function JobPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -12,11 +13,11 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
   if (!job) notFound();
   return (
     <article>
-      <h1>{job.title}</h1>
-      <p className="quiet">{[job.companies.name, job.location, job.department].filter(Boolean).join(" · ")}</p>
-      {job.closed_at && <p className="bad">This job is no longer listed by the company.</p>}
-      <p><a href={job.url} target="_blank" rel="noopener noreferrer">Open on the company&apos;s site</a></p>
-      <div className="description">{job.description}</div>
+      <h1 className={ui.title}>{job.title}</h1>
+      <p className={ui.quiet}>{[job.companies.name, job.location, job.department].filter(Boolean).join(" · ")}</p>
+      {job.closed_at && <p className={ui.bad}>This job is no longer listed by the company.</p>}
+      <p><a className={ui.link} href={job.url} target="_blank" rel="noopener noreferrer">Open on the company&apos;s site</a></p>
+      <div className="mt-6 wrap-anywhere whitespace-pre-line">{job.description}</div>
     </article>
   );
 }

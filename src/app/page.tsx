@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireOwner } from "@/lib/supabase";
 import { ago, likePattern } from "@/lib/format";
+import { ui } from "./ui";
 
 const SIZE = 50;
 type Row = { id: number; title: string; location: string; posted_at: string | null; first_seen_at: string; companies: { name: string } };
@@ -33,36 +34,36 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
 
   return (
     <>
-      <h1>{count ?? 0} open jobs</h1>
-      <p className="quiet">{checked ? `Last checked ${new Date(checked).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short", timeZone: "Australia/Sydney" })}` : "Not checked yet"}</p>
-      <form className="row">
-        <input name="q" defaultValue={q} placeholder="Job title" aria-label="Job title" />
-        <input name="place" defaultValue={place} placeholder="City" aria-label="City" />
-        <select name="company" defaultValue={company} aria-label="Company">
+      <h1 className={ui.title}>{count ?? 0} open jobs</h1>
+      <p className={ui.quiet}>{checked ? `Last checked ${new Date(checked).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short", timeZone: "Australia/Sydney" })}` : "Not checked yet"}</p>
+      <form className={ui.row}>
+        <input className={`${ui.input} flex-[2_1_180px]`} name="q" defaultValue={q} placeholder="Job title" aria-label="Job title" />
+        <input className={`${ui.input} flex-[1_1_120px]`} name="place" defaultValue={place} placeholder="City" aria-label="City" />
+        <select className={`${ui.input} max-w-52 flex-[1_1_120px]`} name="company" defaultValue={company} aria-label="Company">
           <option value="">All companies</option>
           {companies?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
-        <button className="main">Search</button>
+        <button className={ui.primary}>Search</button>
       </form>
-      {jobs.length === 0 && <p>No jobs match. Try a broader search, or <Link href="/companies">add a company</Link>.</p>}
-      <ul className="list">
+      {jobs.length === 0 && <p>No jobs match. Try a broader search, or <Link href="/companies" className={ui.link}>add a company</Link>.</p>}
+      <ul className={ui.list}>
         {jobs.map((j) => {
           const posted = ago(j.posted_at ?? j.first_seen_at);
           return (
-            <li key={j.id}>
+            <li key={j.id} className={ui.item}>
               <div>
-                <Link href={`/jobs/${j.id}`}>{j.title}</Link>
-                {posted.days < 2 && <span className="new">New</span>}
-                <div className="quiet">{j.companies.name} · {j.location || "Location not given"}</div>
+                <Link href={`/jobs/${j.id}`} className="font-semibold hover:underline">{j.title}</Link>
+                {posted.days < 2 && <span className="ml-2 text-xs font-bold text-accent">New</span>}
+                <div className={ui.quiet}>{j.companies.name} · {j.location || "Location not given"}</div>
               </div>
-              <span className="quiet">{posted.text}</span>
+              <span className={`${ui.quiet} shrink-0`}>{posted.text}</span>
             </li>
           );
         })}
       </ul>
-      <div className="pages">
-        {page > 1 ? <Link href={link(page - 1)}>Newer</Link> : <span />}
-        {page * SIZE < (count ?? 0) && <Link href={link(page + 1)}>Older</Link>}
+      <div className="flex justify-between">
+        {page > 1 ? <Link href={link(page - 1)} className={ui.link}>Newer</Link> : <span />}
+        {page * SIZE < (count ?? 0) && <Link href={link(page + 1)} className={ui.link}>Older</Link>}
       </div>
     </>
   );
