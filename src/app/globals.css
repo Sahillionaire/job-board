@@ -25,6 +25,5 @@ ul.list a:hover { text-decoration: underline; }
 .new { color: var(--accent); font-size: .8rem; font-weight: 700; margin-left: 8px; }
 .pages { display: flex; justify-content: space-between; }
 .description { white-space: pre-line; overflow-wrap: anywhere; margin-top: 24px; }
-button.link { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; }
 form.row:has(select) input { flex: 1 1 160px; min-width: 0; }
 form.row select { max-width: 200px; }

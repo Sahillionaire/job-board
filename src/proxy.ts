@@ -1,9 +1,21 @@
+import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-// The board has no login because it only answers to this computer. Checking the host
-// stops another website from reaching it by pointing its own name at 127.0.0.1.
-export function proxy(request: NextRequest) {
-  const host = (request.headers.get("host") ?? "").replace(/:\d+$/, "");
-  if (host === "localhost" || host === "127.0.0.1") return NextResponse.next();
-  return new NextResponse("This job board only opens on the computer it runs on.", { status: 403 });
+// Keeps the login cookie fresh. Access is decided in requireOwner().
+export async function proxy(request: NextRequest) {
+  let response = NextResponse.next({ request });
+  const db = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll: (list) => {
+        list.forEach(({ name, value }) => request.cookies.set(name, value));
+        response = NextResponse.next({ request });
+        list.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+      },
+    },
+  });
+  await db.auth.getUser();
+  return response;
 }
+
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };

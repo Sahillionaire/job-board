@@ -1,14 +1,12 @@
-import { connection } from "next/server";
-import { getDb } from "@/lib/db";
+import { requireOwner } from "@/lib/supabase";
 import { ago } from "@/lib/format";
 import { AddCompany } from "./add";
 import { removeCompany, setActive } from "./actions";
 
-type Row = { id: number; name: string; active: number; last_checked_at: string | null; last_error: string | null; total_jobs: number | null };
-
 export default async function Companies() {
-  await connection();
-  const data = getDb().prepare("select id, name, active, last_checked_at, last_error, total_jobs from companies order by name collate nocase").all() as Row[];
+  const db = await requireOwner();
+  const { data, error } = await db.from("companies").select("id, name, active, last_checked_at, last_error, total_jobs").order("name");
+  if (error) throw new Error(error.message);
   return (
     <>
       <h1>Companies</h1>

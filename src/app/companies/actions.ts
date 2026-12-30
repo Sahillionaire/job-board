@@ -1,16 +1,16 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { getDb } from "@/lib/db";
-import { checkAll } from "@/lib/check-all";
+import { requireOwner } from "@/lib/supabase";
 import { detect, type Candidate } from "@/lib/ats/detect";
 import { fetchBoard } from "@/lib/ats/fetch";
 import { ATS_NAMES, type Ats } from "@/lib/ats/types";
 import { collectCompany, type Company } from "@/lib/collect";
-import { COMPANY_COLUMNS, sqliteStore } from "@/lib/store";
+import { supabaseStore } from "@/lib/store";
 
 export type FindState = { name: string; candidates: Candidate[]; message?: string };
 
 export async function findCompany(_: FindState, form: FormData): Promise<FindState> {
+  await requireOwner();
   const input = String(form.get("q") ?? "").trim().slice(0, 500);
   const isLink = /^https?:\/\//i.test(input);
   const name = isLink ? "" : input;
@@ -32,7 +32,7 @@ export async function findCompany(_: FindState, form: FormData): Promise<FindSta
 export type AddState = { message?: string; done?: boolean };
 
 export async function addCompany(_: AddState, form: FormData): Promise<AddState> {
-  const db = getDb();
+  const db = await requireOwner();
   const name = String(form.get("name") ?? "").trim().slice(0, 100);
   const ats = String(form.get("ats")) as Ats;
   const token = String(form.get("token") ?? "");
@@ -44,25 +44,25 @@ export async function addCompany(_: AddState, form: FormData): Promise<AddState>
   } catch {
     return { message: "Its job feed could not be read just now. Try again." };
   }
-  const company = db.prepare(`insert into companies (name, ats, token) values (?, ?, ?) on conflict do nothing returning ${COMPANY_COLUMNS}`)
-    .get(name, ats, token) as Company | undefined;
-  if (!company) return { message: "That company is already on your list." };
-  const result = await collectCompany(sqliteStore(db), company, async () => jobs);
+  const { data, error } = await db.from("companies").insert({ name, ats, token })
+    .select("id, name, ats, token, empty_streak").single();
+  if (error) return { message: error.code === "23505" ? "That company is already on your list." : "It could not be saved." };
+  const result = await collectCompany(supabaseStore(db), data as Company, async () => jobs);
   revalidatePath("/companies");
   return { done: true, message: result.error ? "Added, but its jobs could not be saved yet." : `Added with ${result.open} jobs in Australia.` };
 }
 
 export async function setActive(form: FormData) {
-  getDb().prepare("update companies set active = ? where id = ?").run(form.get("active") === "true" ? 1 : 0, Number(form.get("id")));
+  const db = await requireOwner();
+  const id = Number(form.get("id"));
+  const { error } = await db.from("companies").update({ active: form.get("active") === "true" }).eq("id", id);
+  if (error) throw new Error(error.message);
   revalidatePath("/companies");
 }
 
 export async function removeCompany(form: FormData) {
-  getDb().prepare("delete from companies where id = ?").run(Number(form.get("id")));
+  const db = await requireOwner();
+  const { error } = await db.from("companies").delete().eq("id", Number(form.get("id")));
+  if (error) throw new Error(error.message);
   revalidatePath("/companies");
-}
-
-export async function checkNow() {
-  await checkAll(getDb());
-  revalidatePath("/", "layout");
 }
